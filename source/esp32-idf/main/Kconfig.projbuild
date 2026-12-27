@@ -1,0 +1,195 @@
+menu "LED Clock Configuration"
+
+    config CLOCK_LED_GPIO
+        int "WS2812 LED Data GPIO"
+        default 25 if IDF_TARGET_ESP32C5
+        default 2 if IDF_TARGET_ESP32S3
+        default 2
+        help
+            GPIO connected to WS2812 DIN.
+            XIAO ESP32C5: GPIO25 (or GPIO0).
+            XIAO ESP32S3: GPIO2 (or GPIO3/GPIO4).
+
+    config CLOCK_LED_COUNT
+        int "Number of WS2812 LEDs"
+        range 12 240
+        default 60
+        help
+            Number of LEDs in the clock ring (default 60).
+
+    config CLOCK_LDR_ENABLE
+        bool "Enable LDR brightness sensor"
+        default y
+        help
+            Enable automatic brightness scaling using a photoresistor on an ADC pin.
+
+    config CLOCK_LDR_GPIO
+        int "LDR ADC GPIO"
+        depends on CLOCK_LDR_ENABLE
+        default 1
+        help
+            ADC1-capable GPIO connected to the photoresistor voltage divider.
+            XIAO ESP32C5 & XIAO ESP32S3: GPIO1 (ADC1_CH0).
+
+    config CLOCK_DEFAULT_PASSWORD
+        string "Default AP & OTA Password"
+        default "clock1234"
+        help
+            WPA2 passphrase for Access Point mode (min 8 chars) and HTTP Basic Auth
+            password for OTA firmware updates.
+
+    config CLOCK_USE_HTTPS
+        bool "Enable HTTPS (port 443) with HTTP->HTTPS redirect (port 80)"
+        default y
+        help
+            Serve the web UI and REST API over HTTPS using /storage/certs/cert.pem
+            and /storage/certs/key.pem (falls back to embedded self-signed ECDSA cert).
+
+    choice CLOCK_WIFI_COUNTRY_CHOICE
+        prompt "WiFi Regulatory Country Code"
+        default CLOCK_WIFI_COUNTRY_01
+        help
+            Country code passed to esp_wifi_set_country_code() (with 802.11d enabled).
+            "01" is World Safe Mode (default).
+
+        config CLOCK_WIFI_COUNTRY_01
+            bool "01 (World Safe Mode)"
+        config CLOCK_WIFI_COUNTRY_AT
+            bool "AT (Austria)"
+        config CLOCK_WIFI_COUNTRY_AU
+            bool "AU (Australia)"
+        config CLOCK_WIFI_COUNTRY_BE
+            bool "BE (Belgium)"
+        config CLOCK_WIFI_COUNTRY_BG
+            bool "BG (Bulgaria)"
+        config CLOCK_WIFI_COUNTRY_BR
+            bool "BR (Brazil)"
+        config CLOCK_WIFI_COUNTRY_CA
+            bool "CA (Canada)"
+        config CLOCK_WIFI_COUNTRY_CH
+            bool "CH (Switzerland)"
+        config CLOCK_WIFI_COUNTRY_CN
+            bool "CN (China)"
+        config CLOCK_WIFI_COUNTRY_CY
+            bool "CY (Cyprus)"
+        config CLOCK_WIFI_COUNTRY_CZ
+            bool "CZ (Czechia)"
+        config CLOCK_WIFI_COUNTRY_DE
+            bool "DE (Germany)"
+        config CLOCK_WIFI_COUNTRY_DK
+            bool "DK (Denmark)"
+        config CLOCK_WIFI_COUNTRY_EE
+            bool "EE (Estonia)"
+        config CLOCK_WIFI_COUNTRY_ES
+            bool "ES (Spain)"
+        config CLOCK_WIFI_COUNTRY_FI
+            bool "FI (Finland)"
+        config CLOCK_WIFI_COUNTRY_FR
+            bool "FR (France)"
+        config CLOCK_WIFI_COUNTRY_GB
+            bool "GB (United Kingdom)"
+        config CLOCK_WIFI_COUNTRY_GR
+            bool "GR (Greece)"
+        config CLOCK_WIFI_COUNTRY_HK
+            bool "HK (Hong Kong)"
+        config CLOCK_WIFI_COUNTRY_HR
+            bool "HR (Croatia)"
+        config CLOCK_WIFI_COUNTRY_HU
+            bool "HU (Hungary)"
+        config CLOCK_WIFI_COUNTRY_IE
+            bool "IE (Ireland)"
+        config CLOCK_WIFI_COUNTRY_IN
+            bool "IN (India)"
+        config CLOCK_WIFI_COUNTRY_IS
+            bool "IS (Iceland)"
+        config CLOCK_WIFI_COUNTRY_IT
+            bool "IT (Italy)"
+        config CLOCK_WIFI_COUNTRY_JP
+            bool "JP (Japan)"
+        config CLOCK_WIFI_COUNTRY_KR
+            bool "KR (South Korea)"
+        config CLOCK_WIFI_COUNTRY_LI
+            bool "LI (Liechtenstein)"
+        config CLOCK_WIFI_COUNTRY_LT
+            bool "LT (Lithuania)"
+        config CLOCK_WIFI_COUNTRY_LU
+            bool "LU (Luxembourg)"
+        config CLOCK_WIFI_COUNTRY_LV
+            bool "LV (Latvia)"
+        config CLOCK_WIFI_COUNTRY_MT
+            bool "MT (Malta)"
+        config CLOCK_WIFI_COUNTRY_MX
+            bool "MX (Mexico)"
+        config CLOCK_WIFI_COUNTRY_NL
+            bool "NL (Netherlands)"
+        config CLOCK_WIFI_COUNTRY_NO
+            bool "NO (Norway)"
+        config CLOCK_WIFI_COUNTRY_NZ
+            bool "NZ (New Zealand)"
+        config CLOCK_WIFI_COUNTRY_PL
+            bool "PL (Poland)"
+        config CLOCK_WIFI_COUNTRY_PT
+            bool "PT (Portugal)"
+        config CLOCK_WIFI_COUNTRY_RO
+            bool "RO (Romania)"
+        config CLOCK_WIFI_COUNTRY_SE
+            bool "SE (Sweden)"
+        config CLOCK_WIFI_COUNTRY_SI
+            bool "SI (Slovenia)"
+        config CLOCK_WIFI_COUNTRY_SK
+            bool "SK (Slovakia)"
+        config CLOCK_WIFI_COUNTRY_TW
+            bool "TW (Taiwan)"
+        config CLOCK_WIFI_COUNTRY_US
+            bool "US (United States)"
+    endchoice
+
+    config CLOCK_WIFI_COUNTRY
+        string
+        default "01" if CLOCK_WIFI_COUNTRY_01
+        default "AT" if CLOCK_WIFI_COUNTRY_AT
+        default "AU" if CLOCK_WIFI_COUNTRY_AU
+        default "BE" if CLOCK_WIFI_COUNTRY_BE
+        default "BG" if CLOCK_WIFI_COUNTRY_BG
+        default "BR" if CLOCK_WIFI_COUNTRY_BR
+        default "CA" if CLOCK_WIFI_COUNTRY_CA
+        default "CH" if CLOCK_WIFI_COUNTRY_CH
+        default "CN" if CLOCK_WIFI_COUNTRY_CN
+        default "CY" if CLOCK_WIFI_COUNTRY_CY
+        default "CZ" if CLOCK_WIFI_COUNTRY_CZ
+        default "DE" if CLOCK_WIFI_COUNTRY_DE
+        default "DK" if CLOCK_WIFI_COUNTRY_DK
+        default "EE" if CLOCK_WIFI_COUNTRY_EE
+        default "ES" if CLOCK_WIFI_COUNTRY_ES
+        default "FI" if CLOCK_WIFI_COUNTRY_FI
+        default "FR" if CLOCK_WIFI_COUNTRY_FR
+        default "GB" if CLOCK_WIFI_COUNTRY_GB
+        default "GR" if CLOCK_WIFI_COUNTRY_GR
+        default "HK" if CLOCK_WIFI_COUNTRY_HK
+        default "HR" if CLOCK_WIFI_COUNTRY_HR
+        default "HU" if CLOCK_WIFI_COUNTRY_HU
+        default "IE" if CLOCK_WIFI_COUNTRY_IE
+        default "IN" if CLOCK_WIFI_COUNTRY_IN
+        default "IS" if CLOCK_WIFI_COUNTRY_IS
+        default "IT" if CLOCK_WIFI_COUNTRY_IT
+        default "JP" if CLOCK_WIFI_COUNTRY_JP
+        default "KR" if CLOCK_WIFI_COUNTRY_KR
+        default "LI" if CLOCK_WIFI_COUNTRY_LI
+        default "LT" if CLOCK_WIFI_COUNTRY_LT
+        default "LU" if CLOCK_WIFI_COUNTRY_LU
+        default "LV" if CLOCK_WIFI_COUNTRY_LV
+        default "MT" if CLOCK_WIFI_COUNTRY_MT
+        default "MX" if CLOCK_WIFI_COUNTRY_MX
+        default "NL" if CLOCK_WIFI_COUNTRY_NL
+        default "NO" if CLOCK_WIFI_COUNTRY_NO
+        default "NZ" if CLOCK_WIFI_COUNTRY_NZ
+        default "PL" if CLOCK_WIFI_COUNTRY_PL
+        default "PT" if CLOCK_WIFI_COUNTRY_PT
+        default "RO" if CLOCK_WIFI_COUNTRY_RO
+        default "SE" if CLOCK_WIFI_COUNTRY_SE
+        default "SI" if CLOCK_WIFI_COUNTRY_SI
+        default "SK" if CLOCK_WIFI_COUNTRY_SK
+        default "TW" if CLOCK_WIFI_COUNTRY_TW
+        default "US" if CLOCK_WIFI_COUNTRY_US
+
+endmenu

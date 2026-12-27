@@ -1,0 +1,4 @@
+dependencies:
+  espressif/led_strip: "^3.0.0"
+  joltwallet/littlefs: "^1.14.0"
+  espressif/cjson: "^1.7.18"

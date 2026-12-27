@@ -62,7 +62,7 @@ void HttpSetup()
     httpServer.setServerKeyAndCert_P(GenericKey, sizeof(GenericKey), GenericCert, sizeof(GenericCert)) ;
   }
 #endif
-  
+
   httpServer.on("/",              httpOnHome) ;
   httpServer.on("/clock.css",     httpOnCss) ;
   httpServer.on("/favicon.svg",   httpOnFaviconSvg) ;
@@ -72,9 +72,9 @@ void HttpSetup()
   httpServer.on("/set",           httpOnSet) ;
   httpServer.on("/settings.html", httpOnSettings) ;
   httpServer.on("/reboot",        httpOnReboot) ;
-  
+
   httpUpdater.setup(&httpServer, "/update", settings._apSsid.c_str(), settings._apPsk.c_str());
-  
+
   httpServer.begin() ;
 }
 
@@ -182,7 +182,7 @@ static const std::map<String, Translate> TranslateWord
   { "Save WiFi"           , { "Save WiFi"           , "WLAN speichern"         } },
   { "Save Time"           , { "Save Time"           , "Zeit speichern"         } },
   { "Save NTP"            , { "Save NTP"            , "NTP speichern"          } },
-                        
+
   { "WiFi"                , { "WiFi"                , "WLAN"                   } },
   { "Color"               , { "Color"               , "Farbe"                  } },
   { "Hour"                , { "Hour"                , "Stunde"                 } },
@@ -200,7 +200,7 @@ static const std::map<String, Translate> TranslateWord
   { "Hour"                , { "Hour"                , "Stunde"                 } },
   { "Offset to UTC (min)" , { "Offset to UTC (min)" , "Abstand zu UTC (Min)"   } },
 
-    
+
   { transJanuary  ._lang[0], transJanuary   },
   { transFebruary ._lang[0], transFebruary  },
   { transMarch    ._lang[0], transMarch     },
@@ -213,7 +213,7 @@ static const std::map<String, Translate> TranslateWord
   { transOctober  ._lang[0], transOctober   },
   { transNovember ._lang[0], transNovember  },
   { transDecember ._lang[0], transDecember  },
-                  
+
   { transSunday   ._lang[0], transSunday    },
   { transMonday   ._lang[0], transMonday    },
   { transTuesday  ._lang[0], transTuesday   },
@@ -221,7 +221,7 @@ static const std::map<String, Translate> TranslateWord
   { transThursday ._lang[0], transThursday  },
   { transFriday   ._lang[0], transFriday    },
   { transSaturday ._lang[0], transSaturday  },
-                  
+
   { transFirst    ._lang[0], transFirst     },
   { transSecond   ._lang[0], transSecond    },
   { transThird    ._lang[0], transThird     },
@@ -266,7 +266,7 @@ String translate(const String &orig)
   auto iFunc = TranslateFunc.find(orig) ;
   if (iFunc != TranslateFunc.end())
     return iFunc->second() ;
-  
+
   if (orig == "#LastSync")
   {
     String s ;
@@ -287,7 +287,7 @@ String translate(const String &orig)
       return s ;
     }
   }
-  
+
   return orig ;
 }
 
@@ -546,7 +546,7 @@ void httpOnHome()
 {
   std::function<String(const String&)> translateHome = [](const String& orig)
   { return (orig == "Page") ? translate("Home") : translate(orig) ; } ;
-  
+
   httpOk() ;
   httpTemplate_P(HttpHeader_P, translateHome) ;
   httpTemplate_P(HttpHome_P  , translateHome) ;
@@ -669,6 +669,7 @@ bool httpOnSettings_Day(const String &day, TZ::Day &value)
   if (transThursday  == day) { value = TZ::Day::Thu ; return true ; }
   if (transFriday    == day) { value = TZ::Day::Fri ; return true ; }
   if (transSaturday  == day) { value = TZ::Day::Sat ; return true ; }
+  return false ;
 }
 
 template<typename T>
@@ -787,7 +788,7 @@ void httpOnSettings()
       String sEa  = httpServer.arg("autoOnOffEa" ) ;
       String sOn  = httpServer.arg("autoOnOffOn" ) ;
       String sOff = httpServer.arg("autoOnOffOff") ;
-      
+
       if (sOn.length() && sOff.length())
       {
         bool     ea  = sEa == "enable" ;

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any" />
+  <link rel="stylesheet" href="/style.css" />
+  <title>LED Clock</title>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="dot" id="statusDot"></span>
+        <h1 id="deviceTitle">LED Clock</h1>
+      </div>
+      <div class="topbar-actions">
+        <span class="pill" id="httpsBadge" hidden>HTTPS</span>
+        <button class="btn-ghost" id="langBtn" type="button">DE</button>
+        <button class="btn-ghost" id="themeBtn" type="button" aria-label="Theme">◐</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- Hero Clock Card -->
+      <section class="card hero">
+        <div class="hero-visual">
+          <svg class="ring" viewBox="0 0 220 220" id="ledRing" aria-hidden="true"></svg>
+          <div class="hero-time-overlay">
+            <div class="digital-time" id="clockTime">--:--:--</div>
+            <div class="sync-text" id="syncInfo">...</div>
+          </div>
+        </div>
+
+        <div class="hero-controls">
+          <label class="switch-row">
+            <span data-i18n="ledPower">LEDs</span>
+            <input type="checkbox" id="powerToggle" class="toggle" />
+          </label>
+          <button class="btn btn-danger-outline" id="rebootBtn" type="button" data-i18n="reboot">Neustart</button>
+        </div>
+
+        <div class="meta-bar">
+          <div class="meta-item">
+            <span class="meta-label" data-i18n="wifi">WLAN</span>
+            <span class="meta-val" id="metaWifi">-</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label" data-i18n="brightness">Helligkeit</span>
+            <span class="meta-val" id="metaBright">-</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label" data-i18n="firmware">Firmware</span>
+            <span class="meta-val" id="metaFw">-</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Colors & Brightness -->
+      <section class="card">
+        <h2 data-i18n="colorsTitle">Farben &amp; Helligkeit</h2>
+        <form id="formColors" class="stack">
+          <div class="color-row">
+            <label class="color-chip">
+              <span data-i18n="hour">Stunde</span>
+              <input type="color" id="colHour" value="#ff0000" />
+            </label>
+            <label class="color-chip">
+              <span data-i18n="minute">Minute</span>
+              <input type="color" id="colMinute" value="#00ff00" />
+            </label>
+            <label class="color-chip">
+              <span data-i18n="second">Sekunde</span>
+              <input type="color" id="colSecond" value="#0000ff" />
+            </label>
+          </div>
+          <div class="field-row">
+            <label>
+              <span><span data-i18n="minBright">Min. Helligkeit</span> (<span id="minBrightVal">10%</span>)</span>
+              <input type="range" id="minBrightness" min="2" max="100" value="10" />
+            </label>
+            <label>
+              <span><span data-i18n="maxBright">Max. Helligkeit</span> (<span id="maxBrightVal">100%</span>)</span>
+              <input type="range" id="maxBrightness" min="5" max="100" value="100" />
+            </label>
+          </div>
+          <button class="btn btn-primary" type="submit" data-i18n="saveColors">Farben speichern</button>
+        </form>
+      </section>
+
+      <!-- Auto On/Off -->
+      <section class="card">
+        <h2 data-i18n="autoTitle">Automatik Ein/Aus</h2>
+        <form id="formAuto" class="stack">
+          <label class="switch-row">
+            <span data-i18n="autoEnable">Zeitsteuerung aktiv</span>
+            <input type="checkbox" id="autoEnable" class="toggle" />
+          </label>
+          <div class="field-row">
+            <label>
+              <span data-i18n="onTime">Einschalten</span>
+              <input type="text" id="autoOnTime" class="time-24h" inputmode="numeric" maxlength="8" pattern="([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?" placeholder="06:00:00" title="24h: HH:MM:SS" value="06:00:00" required />
+            </label>
+            <label>
+              <span data-i18n="offTime">Ausschalten</span>
+              <input type="text" id="autoOffTime" class="time-24h" inputmode="numeric" maxlength="8" pattern="([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?" placeholder="00:00:00" title="24h: HH:MM:SS" value="00:00:00" required />
+            </label>
+          </div>
+          <button class="btn btn-primary" type="submit" data-i18n="saveAuto">Automatik speichern</button>
+        </form>
+      </section>
+
+      <!-- Device -->
+      <section class="card">
+        <h2 data-i18n="deviceTitle">Gerät</h2>
+        <form id="formName" class="stack">
+          <label>
+            <span data-i18n="deviceName">Gerätename (AP-SSID / OTA-Benutzer)</span>
+            <input type="text" id="deviceName" minlength="3" maxlength="32" required />
+          </label>
+          <button class="btn btn-primary" type="submit" data-i18n="saveName">Name speichern</button>
+        </form>
+      </section>
+
+      <!-- WiFi -->
+      <section class="card">
+        <h2 data-i18n="wifiTitle">WLAN</h2>
+        <form id="formWifi" class="stack">
+          <label>
+            <span>SSID</span>
+            <input type="text" id="wifiSsid" maxlength="32" autocomplete="off" />
+          </label>
+          <label>
+            <span data-i18n="wifiPsk">Passwort (PSK)</span>
+            <input type="password" id="wifiPsk" maxlength="63" autocomplete="new-password" placeholder="••••••••" />
+          </label>
+          <label>
+            <span data-i18n="wifiCountry">Land (Regulierung)</span>
+            <select id="wifiCountry"></select>
+          </label>
+          <button class="btn btn-primary" type="submit" data-i18n="saveWifi">WLAN speichern</button>
+        </form>
+      </section>
+
+      <!-- NTP & Timezone -->
+      <section class="card card-wide">
+        <h2 data-i18n="timeTitle">Zeit, NTP &amp; Zeitzone</h2>
+        <form id="formNtp" class="stack">
+          <label>
+            <span data-i18n="ntpServer">NTP-Server</span>
+            <input type="text" id="ntpServer" maxlength="64" placeholder="pool.ntp.org" />
+          </label>
+
+          <div class="tz-grid">
+            <div class="tz-block">
+              <h3 data-i18n="dstStart">Sommerzeit Beginn</h3>
+              <div class="tz-fields">
+                <label><span data-i18n="month">Monat</span><select id="dstMonth"></select></label>
+                <label><span data-i18n="week">Woche</span><select id="dstWeek"></select></label>
+                <label><span data-i18n="day">Tag</span><select id="dstDay"></select></label>
+                <label><span data-i18n="hour">Stunde</span><input type="number" id="dstHour" min="0" max="23" /></label>
+                <label><span data-i18n="offset">UTC-Offset (Min)</span><input type="number" id="dstOffset" min="-840" max="840" /></label>
+              </div>
+            </div>
+            <div class="tz-block">
+              <h3 data-i18n="stdStart">Normalzeit Beginn</h3>
+              <div class="tz-fields">
+                <label><span data-i18n="month">Monat</span><select id="stdMonth"></select></label>
+                <label><span data-i18n="week">Woche</span><select id="stdWeek"></select></label>
+                <label><span data-i18n="day">Tag</span><select id="stdDay"></select></label>
+                <label><span data-i18n="hour">Stunde</span><input type="number" id="stdHour" min="0" max="23" /></label>
+                <label><span data-i18n="offset">UTC-Offset (Min)</span><input type="number" id="stdOffset" min="-840" max="840" /></label>
+              </div>
+            </div>
+          </div>
+
+          <button class="btn btn-primary" type="submit" data-i18n="saveNtp">NTP &amp; Zeitzone speichern</button>
+        </form>
+
+        <hr class="divider" />
+        <form id="formManualTime" class="inline-form">
+          <label>
+            <span data-i18n="manualTime">Manuelle Uhrzeit</span>
+            <input type="text" id="manualTime" class="time-24h" inputmode="numeric" maxlength="8" pattern="([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?" placeholder="12:00:00" title="24h: HH:MM:SS" value="12:00:00" required />
+          </label>
+          <button class="btn btn-secondary" type="submit" data-i18n="setTime">Zeit setzen</button>
+        </form>
+      </section>
+
+      <!-- OTA Firmware Update -->
+      <section class="card card-wide">
+        <h2 data-i18n="otaTitle">Firmware-Update (OTA)</h2>
+        <form id="formOta" class="stack">
+          <div class="field-row">
+            <label>
+              <span data-i18n="otaFile">Firmware-Datei (.bin)</span>
+              <input type="file" id="otaFile" accept=".bin" required />
+            </label>
+            <label>
+              <span data-i18n="otaPass">OTA-Passwort</span>
+              <input type="password" id="otaPass" autocomplete="current-password" required />
+            </label>
+          </div>
+          <div class="progress-wrap" id="otaProgressWrap" hidden>
+            <div class="progress-bar" id="otaProgressBar"></div>
+          </div>
+          <div class="ota-actions">
+            <button class="btn btn-primary" id="otaBtn" type="submit" data-i18n="otaUpload">Firmware hochladen</button>
+            <span class="muted" id="otaStatus"></span>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

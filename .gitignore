@@ -2,9 +2,15 @@
 
 # emacs
 *~
-source/Clock/data/*
-source/*.pem
-source/*.der
+source/esp8266-arduino/Clock/data/*
+source/esp8266-arduino/*.pem
+source/esp8266-arduino/*.der
+source/esp32-idf/build/
+source/esp32-idf/managed_components/
+source/esp32-idf/sdkconfig
+source/esp32-idf/sdkconfig.old
+source/esp32-idf/dependencies.lock
+source/esp32-idf/storage/certs/*.pem
 hardware/*.stl
 hardware/*.gcode
 

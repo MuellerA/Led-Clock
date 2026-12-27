@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" width="920" height="420">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .wire { fill: none; stroke: #008400; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .junc { fill: #008400; }
+      .comp { fill: #ffffc2; stroke: #840000; stroke-width: 2; }
+      .comp-empty { fill: none; stroke: #840000; stroke-width: 2; }
+      .flag { fill: #ffffff; stroke: #840000; stroke-width: 1.8; }
+      .pin-line { stroke: #840000; stroke-width: 2; }
+      .ref { font-family: "DejaVu Sans Mono", "Liberation Mono", monospace; font-size: 14px; font-weight: 700; fill: #008484; }
+      .val { font-family: "DejaVu Sans Mono", "Liberation Mono", monospace; font-size: 13px; fill: #008484; }
+      .pin { font-family: "DejaVu Sans Mono", "Liberation Mono", monospace; font-size: 13px; fill: #008484; }
+      .lbl { font-family: "DejaVu Sans Mono", "Liberation Mono", monospace; font-size: 14px; font-weight: 700; fill: #840000; }
+      .note { font-family: "DejaVu Sans Mono", "Liberation Mono", monospace; font-size: 13px; fill: #000084; }
+      .arrow { fill: #840000; }
+    </style>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="920" height="420" />
+
+  <!-- ================= U2: ESP32 Module ================= -->
+  <rect class="comp" x="375" y="65" width="245" height="260" />
+  <text class="ref" x="497" y="55" text-anchor="middle">U2</text>
+  <text class="val" x="497" y="346" text-anchor="middle">ESP32 Module</text>
+  <text class="note" x="497" y="365" text-anchor="middle">(e.g. XIAO ESP32C5 / S3)</text>
+
+  <!-- U2 Left Pins -->
+  <line class="pin-line" x1="350" y1="100" x2="375" y2="100" />
+  <text class="pin" x="383" y="105">3V3</text>
+
+  <line class="pin-line" x1="350" y1="165" x2="375" y2="165" />
+  <text class="pin" x="383" y="170">GPIO1 (ADC)</text>
+
+  <line class="pin-line" x1="350" y1="245" x2="375" y2="245" />
+  <text class="pin" x="383" y="250">5V / Vin</text>
+
+  <line class="pin-line" x1="350" y1="295" x2="375" y2="295" />
+  <text class="pin" x="383" y="300">GND</text>
+
+  <!-- U2 Right Pins -->
+  <line class="pin-line" x1="620" y1="165" x2="645" y2="165" />
+  <text class="pin" x="612" y="170" text-anchor="end">GPIO25 / GPIO2</text>
+
+  <line class="pin-line" x1="620" y1="245" x2="645" y2="245" />
+  <text class="pin" x="612" y="250" text-anchor="end">5V</text>
+
+  <line class="pin-line" x1="620" y1="295" x2="645" y2="295" />
+  <text class="pin" x="612" y="300" text-anchor="end">GND</text>
+
+  <!-- ================= R1: LDR GL5539 ================= -->
+  <rect class="comp" x="255" y="110" width="18" height="44" />
+  <text class="ref" x="247" y="128" text-anchor="end">R1</text>
+  <text class="val" x="247" y="146" text-anchor="end">GL5539</text>
+  <!-- Light arrows pointing at LDR -->
+  <line class="pin-line" x1="286" y1="115" x2="276" y2="125" />
+  <polygon class="arrow" points="275,126 282,124 277,119" />
+  <line class="pin-line" x1="292" y1="126" x2="282" y2="136" />
+  <polygon class="arrow" points="281,137 288,135 283,130" />
+
+  <!-- ================= R2: 100k Pull-down ================= -->
+  <rect class="comp" x="255" y="180" width="18" height="44" />
+  <text class="ref" x="247" y="198" text-anchor="end">R2</text>
+  <text class="val" x="247" y="216" text-anchor="end">100k</text>
+
+  <!-- Wires for LDR Voltage Divider -->
+  <!-- 3V3 -> top of R1 -->
+  <polyline class="wire" points="350,100 264,100 264,110" />
+  <!-- R1 bottom -> R2 top & GPIO1 -->
+  <line class="wire" x1="264" y1="154" x2="264" y2="180" />
+  <line class="wire" x1="264" y1="165" x2="350" y2="165" />
+  <circle class="junc" cx="264" cy="165" r="3.5" />
+  <!-- R2 bottom -> GND bus -->
+  <polyline class="wire" points="264,224 264,295" />
+  <circle class="junc" cx="264" cy="295" r="3.5" />
+
+  <!-- ================= U1: Buck Converter 12V to 5V ================= -->
+  <rect class="comp" x="125" y="230" width="85" height="80" />
+  <text class="ref" x="167" y="222" text-anchor="middle">U1</text>
+  <text class="val" x="167" y="330" text-anchor="middle">Buck Converter</text>
+  <text class="val" x="167" y="348" text-anchor="middle">7-16V to 5V</text>
+
+  <line class="pin-line" x1="105" y1="255" x2="125" y2="255" />
+  <text class="pin" x="131" y="260">VI</text>
+
+  <line class="pin-line" x1="105" y1="295" x2="125" y2="295" />
+  <text class="pin" x="131" y="300">GND</text>
+
+  <line class="pin-line" x1="210" y1="245" x2="230" y2="245" />
+  <text class="pin" x="204" y="250" text-anchor="end">VO</text>
+
+  <line class="pin-line" x1="210" y1="295" x2="230" y2="295" />
+  <text class="pin" x="204" y="300" text-anchor="end">GND</text>
+
+  <!-- Input Power Flags -->
+  <polygon class="flag" points="18,244 82,244 95,255 82,266 18,266" />
+  <text class="lbl" x="52" y="260" text-anchor="middle">7-16V</text>
+  <line class="wire" x1="95" y1="255" x2="105" y2="255" />
+
+  <polygon class="flag" points="18,284 82,284 95,295 82,306 18,306" />
+  <text class="lbl" x="52" y="300" text-anchor="middle">GND</text>
+  <line class="wire" x1="95" y1="295" x2="105" y2="295" />
+
+  <!-- Power Wires U1 -> U2 -->
+  <line class="wire" x1="230" y1="245" x2="350" y2="245" />
+  <line class="wire" x1="230" y1="295" x2="350" y2="295" />
+
+  <!-- ================= WS2812 LED Output Flags ================= -->
+  <!-- LedDin -->
+  <line class="wire" x1="645" y1="165" x2="700" y2="165" />
+  <polygon class="flag" points="700,154 785,154 798,165 785,176 700,176" />
+  <text class="lbl" x="744" y="170" text-anchor="middle">LedDin</text>
+
+  <!-- LedVcc (5V) -->
+  <line class="wire" x1="645" y1="245" x2="700" y2="245" />
+  <polygon class="flag" points="700,234 785,234 798,245 785,256 700,256" />
+  <text class="lbl" x="744" y="250" text-anchor="middle">LedVcc</text>
+
+  <!-- LedGnd -->
+  <line class="wire" x1="645" y1="295" x2="700" y2="295" />
+  <polygon class="flag" points="700,284 785,284 798,295 785,306 700,306" />
+  <text class="lbl" x="744" y="300" text-anchor="middle">LedGnd</text>
+
+  <!-- ================= Notes ================= -->
+  <text class="note" x="645" y="75">WS2812 LED Ring (60 LEDs):</text>
+  <text class="note" x="645" y="95">Default Data Pin:</text>
+  <text class="note" x="645" y="113">  ESP32-C5: GPIO25</text>
+  <text class="note" x="645" y="131">  ESP32-S3: GPIO2</text>
+
+  <text class="note" x="645" y="340">Note: Feed LedVcc directly</text>
+  <text class="note" x="645" y="358">from U1 (5V) for high</text>
+  <text class="note" x="645" y="376">brightness. Use level shifter</text>
+  <text class="note" x="645" y="394">if LEDs reject 3.3V Din.</text>
+
+  <text class="note" x="28" y="88">LDR Voltage Divider</text>
+  <text class="note" x="28" y="106">(3.3V only, never 5V!)</text>
+  <text class="note" x="28" y="124">Optional: 100nF || R2</text>
+</svg>

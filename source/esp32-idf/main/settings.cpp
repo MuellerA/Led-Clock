@@ -81,44 +81,11 @@ esp_err_t storage_init() {
     return ESP_OK;
 }
 
-esp_err_t settings_load() {
-    ClockSettings cfg;
-    init_defaults(cfg);
-
-    FILE *f = std::fopen(SETTINGS_FILE_PATH, "rb");
-    if (!f) {
-        ESP_LOGI(TAG, "No %s found, using defaults (AP=%s)", SETTINGS_FILE_PATH, cfg.name.c_str());
-        xSemaphoreTake(s_mutex, portMAX_DELAY);
-        s_settings = cfg;
-        xSemaphoreGive(s_mutex);
-        return ESP_OK;
-    }
-
-    std::fseek(f, 0, SEEK_END);
-    long len = std::ftell(f);
-    std::fseek(f, 0, SEEK_SET);
-    if (len <= 0 || len > 16384) {
-        std::fclose(f);
-        ESP_LOGW(TAG, "Invalid settings file size (%ld), using defaults", len);
-        xSemaphoreTake(s_mutex, portMAX_DELAY);
-        s_settings = cfg;
-        xSemaphoreGive(s_mutex);
-        return ESP_OK;
-    }
-
-    std::string buf(static_cast<size_t>(len), '\0');
-    size_t read_n = std::fread(buf.data(), 1, buf.size(), f);
-    std::fclose(f);
-    buf.resize(read_n);
-
-    cJSON *root = cJSON_Parse(buf.c_str());
+static bool parse_settings_json(const std::string &json_str, ClockSettings &cfg) {
+    cJSON *root = cJSON_Parse(json_str.c_str());
     if (!root || !cJSON_IsObject(root)) {
-        ESP_LOGW(TAG, "Failed to parse settings JSON, using defaults");
         if (root) cJSON_Delete(root);
-        xSemaphoreTake(s_mutex, portMAX_DELAY);
-        s_settings = cfg;
-        xSemaphoreGive(s_mutex);
-        return ESP_OK;
+        return false;
     }
 
     auto get_str = [&](const char *key, std::string &dst) {
@@ -157,7 +124,6 @@ esp_err_t settings_load() {
         cfg.auto_off_sec = static_cast<uint32_t>(off_s->valueint);
     }
 
-    std::string hex;
     if (const cJSON *c = cJSON_GetObjectItemCaseSensitive(root, "colHour"); cJSON_IsString(c) && c->valuestring) {
         Color::from_hex(c->valuestring, cfg.col_hour);
     }
@@ -184,6 +150,46 @@ esp_err_t settings_load() {
     }
 
     cJSON_Delete(root);
+    return true;
+}
+
+esp_err_t settings_load() {
+    ClockSettings cfg;
+    init_defaults(cfg);
+
+    FILE *f = std::fopen(SETTINGS_FILE_PATH, "rb");
+    if (!f) {
+        ESP_LOGI(TAG, "No %s found, using defaults (AP=%s)", SETTINGS_FILE_PATH, cfg.name.c_str());
+        xSemaphoreTake(s_mutex, portMAX_DELAY);
+        s_settings = cfg;
+        xSemaphoreGive(s_mutex);
+        return ESP_OK;
+    }
+
+    std::fseek(f, 0, SEEK_END);
+    long len = std::ftell(f);
+    std::fseek(f, 0, SEEK_SET);
+    if (len <= 0 || len > 16384) {
+        std::fclose(f);
+        ESP_LOGW(TAG, "Invalid settings file size (%ld), using defaults", len);
+        xSemaphoreTake(s_mutex, portMAX_DELAY);
+        s_settings = cfg;
+        xSemaphoreGive(s_mutex);
+        return ESP_OK;
+    }
+
+    std::string buf(static_cast<size_t>(len), '\0');
+    size_t read_n = std::fread(buf.data(), 1, buf.size(), f);
+    std::fclose(f);
+    buf.resize(read_n);
+
+    if (!parse_settings_json(buf, cfg)) {
+        ESP_LOGW(TAG, "Failed to parse settings JSON, using defaults");
+        xSemaphoreTake(s_mutex, portMAX_DELAY);
+        s_settings = cfg;
+        xSemaphoreGive(s_mutex);
+        return ESP_OK;
+    }
 
     xSemaphoreTake(s_mutex, portMAX_DELAY);
     s_settings = cfg;
@@ -194,7 +200,7 @@ esp_err_t settings_load() {
     return ESP_OK;
 }
 
-esp_err_t settings_save() {
+std::string settings_export_json() {
     ClockSettings cfg = settings_copy();
 
     cJSON *root = cJSON_CreateObject();
@@ -219,21 +225,38 @@ esp_err_t settings_save() {
 
     char *json_str = cJSON_Print(root);
     cJSON_Delete(root);
-    if (!json_str) return ESP_ERR_NO_MEM;
+    if (!json_str) return {};
+    std::string out(json_str);
+    cJSON_free(json_str);
+    return out;
+}
+
+esp_err_t settings_import_json(const std::string &json_str) {
+    ClockSettings cfg;
+    init_defaults(cfg);
+    cfg.power_on = settings_get_power();
+    if (!parse_settings_json(json_str, cfg)) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    settings_set(cfg);
+    return settings_save();
+}
+
+esp_err_t settings_save() {
+    std::string json_str = settings_export_json();
+    if (json_str.empty()) return ESP_ERR_NO_MEM;
 
     constexpr const char *TMP_PATH = "/storage/settings.tmp";
     FILE *f = std::fopen(TMP_PATH, "wb");
     if (!f) {
-        cJSON_free(json_str);
         ESP_LOGE(TAG, "Failed to open %s for writing", TMP_PATH);
         return ESP_FAIL;
     }
 
-    size_t len = std::strlen(json_str);
-    size_t written = std::fwrite(json_str, 1, len, f);
+    size_t len = json_str.size();
+    size_t written = std::fwrite(json_str.data(), 1, len, f);
     std::fflush(f);
     std::fclose(f);
-    cJSON_free(json_str);
 
     if (written != len) {
         ESP_LOGE(TAG, "Short write to %s", TMP_PATH);

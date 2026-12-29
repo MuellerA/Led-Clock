@@ -339,12 +339,14 @@ static esp_err_t api_post_settings(httpd_req_t *req) {
     esp_err_t save_err = settings_save();
 
     if (ap_changed) wifi_mgr_apply_ap(cfg);
-    if (sta_changed) wifi_mgr_apply_sta(cfg);
     if (time_changed) time_sync_apply_settings(cfg);
 
     cJSON *resp = cJSON_CreateObject();
     cJSON_AddBoolToObject(resp, "ok", save_err == ESP_OK);
-    return send_json(req, resp);
+    esp_err_t send_err = send_json(req, resp);
+
+    if (sta_changed) wifi_mgr_apply_sta(cfg);
+    return send_err;
 }
 
 static esp_err_t api_post_power(httpd_req_t *req) {
@@ -478,6 +480,237 @@ static esp_err_t api_post_ota(httpd_req_t *req) {
     return send_err;
 }
 
+static bool require_admin_auth(httpd_req_t *req, const char *realm) {
+    ClockSettings cfg = settings_copy();
+    if (!check_basic_auth(req, cfg.name, cfg.ap_psk)) {
+        std::string hdr = std::string("Basic realm=\"") + realm + "\"";
+        httpd_resp_set_hdr(req, "WWW-Authenticate", hdr.c_str());
+        httpd_resp_send_err(req, HTTPD_401_UNAUTHORIZED, "Unauthorized");
+        return false;
+    }
+    return true;
+}
+
+static esp_err_t api_get_backup(httpd_req_t *req) {
+    if (!require_admin_auth(req, "LED Clock Backup")) {
+        return ESP_FAIL;
+    }
+    std::string json = settings_export_json();
+    if (json.empty()) {
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Export failed");
+        return ESP_FAIL;
+    }
+    ClockSettings cfg = settings_copy();
+    std::string safe_name;
+    for (char c : cfg.name) {
+        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+            (c >= '0' && c <= '9') || c == '-' || c == '_') {
+            safe_name.push_back(c);
+        } else {
+            safe_name.push_back('_');
+        }
+    }
+    if (safe_name.empty()) safe_name = "clock";
+    std::string disp = "attachment; filename=\"" + safe_name + "-settings.json\"";
+
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    httpd_resp_set_hdr(req, "Content-Disposition", disp.c_str());
+    return httpd_resp_send(req, json.data(), static_cast<ssize_t>(json.size()));
+}
+
+static esp_err_t api_post_backup(httpd_req_t *req) {
+    if (!require_admin_auth(req, "LED Clock Restore")) {
+        return ESP_FAIL;
+    }
+    std::string body;
+    if (!read_req_body(req, body, 16384)) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid body");
+        return ESP_FAIL;
+    }
+    ClockSettings prev = settings_copy();
+    esp_err_t err = settings_import_json(body);
+    if (err != ESP_OK) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid settings JSON");
+        return ESP_FAIL;
+    }
+    ClockSettings cfg = settings_copy();
+    const bool ap_changed = (cfg.name != prev.name || cfg.ap_channel != prev.ap_channel);
+    const bool sta_changed = (cfg.wifi_ssid != prev.wifi_ssid ||
+                              cfg.wifi_psk != prev.wifi_psk ||
+                              cfg.wifi_country != prev.wifi_country);
+
+    time_sync_apply_settings(cfg);
+    if (ap_changed) wifi_mgr_apply_ap(cfg);
+
+    cJSON *resp = cJSON_CreateObject();
+    cJSON_AddBoolToObject(resp, "ok", true);
+    esp_err_t send_err = send_json(req, resp);
+
+    if (sta_changed) wifi_mgr_apply_sta(cfg);
+    return send_err;
+}
+
+static esp_err_t api_post_www(httpd_req_t *req) {
+    if (!require_admin_auth(req, "LED Clock WebUI")) {
+        return ESP_FAIL;
+    }
+    char query[128] = {};
+    char filename[64] = {};
+    if (httpd_req_get_url_query_str(req, query, sizeof(query)) != ESP_OK ||
+        httpd_query_key_value(query, "file", filename, sizeof(filename)) != ESP_OK) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Missing file parameter");
+        return ESP_FAIL;
+    }
+    const bool allowed = (std::strcmp(filename, "index.html") == 0 ||
+                          std::strcmp(filename, "system.html") == 0 ||
+                          std::strcmp(filename, "style.css") == 0 ||
+                          std::strcmp(filename, "app.js") == 0 ||
+                          std::strcmp(filename, "favicon.svg") == 0);
+    if (!allowed) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Unsupported filename");
+        return ESP_FAIL;
+    }
+    if (req->content_len <= 0 || req->content_len > 131072) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid content length");
+        return ESP_FAIL;
+    }
+
+    mkdir(WWW_BASE_PATH, 0755);
+    std::string dst_path = std::string(WWW_BASE_PATH) + "/" + filename;
+    std::string tmp_path = dst_path + ".tmp";
+
+    FILE *f = std::fopen(tmp_path.c_str(), "wb");
+    if (!f) {
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Failed to open file");
+        return ESP_FAIL;
+    }
+
+    char buf[2048];
+    int remaining = req->content_len;
+    while (remaining > 0) {
+        int to_read = remaining < static_cast<int>(sizeof(buf)) ? remaining : static_cast<int>(sizeof(buf));
+        int r = httpd_req_recv(req, buf, to_read);
+        if (r <= 0) {
+            if (r == HTTPD_SOCK_ERR_TIMEOUT) continue;
+            std::fclose(f);
+            std::remove(tmp_path.c_str());
+            httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Receive failed");
+            return ESP_FAIL;
+        }
+        if (std::fwrite(buf, 1, static_cast<size_t>(r), f) != static_cast<size_t>(r)) {
+            std::fclose(f);
+            std::remove(tmp_path.c_str());
+            httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Write failed");
+            return ESP_FAIL;
+        }
+        remaining -= r;
+    }
+    std::fflush(f);
+    std::fclose(f);
+
+    std::remove(dst_path.c_str());
+    if (std::rename(tmp_path.c_str(), dst_path.c_str()) != 0) {
+        std::remove(tmp_path.c_str());
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Rename failed");
+        return ESP_FAIL;
+    }
+
+    ESP_LOGI(TAG, "Updated Web-UI asset %s (%d bytes)", dst_path.c_str(), req->content_len);
+    cJSON *resp = cJSON_CreateObject();
+    cJSON_AddBoolToObject(resp, "ok", true);
+    cJSON_AddStringToObject(resp, "file", filename);
+    return send_json(req, resp);
+}
+
+#if CONFIG_CLOCK_USE_HTTPS
+static bool write_file_atomic(const char *path, const char *tmp_path, const std::string &data) {
+    FILE *f = std::fopen(tmp_path, "wb");
+    if (!f) return false;
+    size_t written = std::fwrite(data.data(), 1, data.size(), f);
+    std::fflush(f);
+    std::fclose(f);
+    if (written != data.size()) {
+        std::remove(tmp_path);
+        return false;
+    }
+    std::remove(path);
+    if (std::rename(tmp_path, path) != 0) {
+        std::remove(tmp_path);
+        return false;
+    }
+    return true;
+}
+
+static esp_err_t api_post_cert(httpd_req_t *req) {
+    if (!require_admin_auth(req, "LED Clock Certificate")) {
+        return ESP_FAIL;
+    }
+    std::string body;
+    if (!read_req_body(req, body, 24576)) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid body");
+        return ESP_FAIL;
+    }
+    cJSON *root = cJSON_Parse(body.c_str());
+    if (!root || !cJSON_IsObject(root)) {
+        if (root) cJSON_Delete(root);
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid JSON");
+        return ESP_FAIL;
+    }
+    const cJSON *cj = cJSON_GetObjectItemCaseSensitive(root, "cert");
+    const cJSON *kj = cJSON_GetObjectItemCaseSensitive(root, "key");
+    if (!cJSON_IsString(cj) || !cj->valuestring || !cJSON_IsString(kj) || !kj->valuestring) {
+        cJSON_Delete(root);
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Missing cert or key");
+        return ESP_FAIL;
+    }
+    std::string cert = cj->valuestring;
+    std::string key = kj->valuestring;
+    cJSON_Delete(root);
+
+    const bool cert_ok = cert.size() <= 16384 &&
+                         cert.find("-----BEGIN CERTIFICATE-----") != std::string::npos &&
+                         cert.find("-----END CERTIFICATE-----") != std::string::npos;
+    const bool key_ok = key.size() <= 16384 &&
+                        key.find("-----BEGIN ") != std::string::npos &&
+                        key.find("PRIVATE KEY-----") != std::string::npos &&
+                        key.find("-----END ") != std::string::npos;
+    if (!cert_ok || !key_ok) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid PEM format");
+        return ESP_FAIL;
+    }
+
+    mkdir(CERT_DIR_PATH, 0755);
+    if (!write_file_atomic(CERT_FILE_PATH, "/storage/certs/cert.tmp", cert) ||
+        !write_file_atomic(KEY_FILE_PATH, "/storage/certs/key.tmp", key)) {
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Failed to write cert");
+        return ESP_FAIL;
+    }
+
+    ESP_LOGI(TAG, "Custom HTTPS certificate uploaded, scheduling reboot");
+    cJSON *resp = cJSON_CreateObject();
+    cJSON_AddBoolToObject(resp, "ok", true);
+    esp_err_t send_err = send_json(req, resp);
+    g_reboot_requested.store(true);
+    return send_err;
+}
+
+static esp_err_t api_delete_cert(httpd_req_t *req) {
+    if (!require_admin_auth(req, "LED Clock Certificate")) {
+        return ESP_FAIL;
+    }
+    std::remove(CERT_FILE_PATH);
+    std::remove(KEY_FILE_PATH);
+
+    ESP_LOGI(TAG, "Custom HTTPS certificate removed, scheduling reboot");
+    cJSON *resp = cJSON_CreateObject();
+    cJSON_AddBoolToObject(resp, "ok", true);
+    esp_err_t send_err = send_json(req, resp);
+    g_reboot_requested.store(true);
+    return send_err;
+}
+#endif
+
 // ---------- Static File Handler ----------
 
 static esp_err_t static_file_handler(httpd_req_t *req) {
@@ -561,6 +794,13 @@ static void register_routes(httpd_handle_t server) {
         {"/api/time", HTTP_POST, api_post_time, nullptr},
         {"/api/reboot", HTTP_POST, api_post_reboot, nullptr},
         {"/api/ota", HTTP_POST, api_post_ota, nullptr},
+        {"/api/backup", HTTP_GET, api_get_backup, nullptr},
+        {"/api/backup", HTTP_POST, api_post_backup, nullptr},
+        {"/api/www", HTTP_POST, api_post_www, nullptr},
+#if CONFIG_CLOCK_USE_HTTPS
+        {"/api/cert", HTTP_POST, api_post_cert, nullptr},
+        {"/api/cert", HTTP_DELETE, api_delete_cert, nullptr},
+#endif
         {"/*", HTTP_GET, static_file_handler, nullptr},
     };
     for (const auto &r : routes) {
@@ -595,6 +835,15 @@ esp_err_t web_server_start() {
     }
 
     esp_err_t err = httpd_ssl_start(&s_server, &conf);
+    if (err != ESP_OK && s_using_custom_cert) {
+        ESP_LOGE(TAG, "Custom cert failed (%s), falling back to embedded certificate", esp_err_to_name(err));
+        conf.servercert = default_cert_pem_start;
+        conf.servercert_len = static_cast<size_t>(default_cert_pem_end - default_cert_pem_start);
+        conf.prvtkey_pem = default_key_pem_start;
+        conf.prvtkey_len = static_cast<size_t>(default_key_pem_end - default_key_pem_start);
+        s_using_custom_cert = false;
+        err = httpd_ssl_start(&s_server, &conf);
+    }
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "httpd_ssl_start failed: %s", esp_err_to_name(err));
         return err;

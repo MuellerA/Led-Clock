@@ -2,6 +2,7 @@
 
 # emacs
 *~
+.vscode/
 source/esp8266-arduino/Clock/data/*
 source/esp8266-arduino/*.pem
 source/esp8266-arduino/*.der

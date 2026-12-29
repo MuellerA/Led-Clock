@@ -400,6 +400,13 @@ input[type="range"] {
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--border);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.btn-ghost:hover {
+  border-color: var(--accent);
 }
 
 .progress-wrap {
@@ -425,9 +432,22 @@ input[type="range"] {
   flex-wrap: wrap;
 }
 
+.ota-actions .btn {
+  flex: 1 1 160px;
+}
+
 .muted {
   color: var(--muted);
   font-size: 0.84rem;
+}
+
+.warn-box {
+  font-size: 0.82rem;
+  color: var(--warn);
+  background: rgba(255, 159, 10, 0.12);
+  border: 1px solid rgba(255, 159, 10, 0.35);
+  border-radius: 9px;
+  padding: 9px 11px;
 }
 
 .toast {

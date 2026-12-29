@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any" />
+  <link rel="stylesheet" href="/style.css" />
+  <title>LED Clock – System</title>
+</head>
+<body data-page="system">
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="dot" id="statusDot"></span>
+        <h1 id="deviceTitle">LED Clock</h1>
+      </div>
+      <div class="topbar-actions">
+        <span class="pill" id="httpsBadge" hidden>HTTPS</span>
+        <a class="btn-ghost" href="/" data-i18n="navClock">← Uhr</a>
+        <button class="btn-ghost" id="langBtn" type="button">DE</button>
+        <button class="btn-ghost" id="themeBtn" type="button" aria-label="Theme">◐</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- Shared Admin / OTA Password -->
+      <section class="card card-wide">
+        <h2 data-i18n="authTitle">Authentifizierung</h2>
+        <div class="stack">
+          <div class="muted" id="adminUserHint"></div>
+          <label>
+            <span data-i18n="adminPass">Geräte-Passwort (OTA)</span>
+            <input type="password" id="adminPass" autocomplete="current-password" />
+          </label>
+        </div>
+      </section>
+
+      <!-- Backup & Restore -->
+      <section class="card">
+        <h2 data-i18n="backupTitle">Sicherung &amp; Wiederherstellung</h2>
+        <div class="stack">
+          <div class="warn-box" data-i18n="backupWarn">Achtung: Die Sicherung enthält das WLAN-Passwort im Klartext. Datei sicher aufbewahren!</div>
+          <button class="btn btn-primary" id="backupDownloadBtn" type="button" data-i18n="backupDownload">Sicherung herunterladen</button>
+          <hr class="divider" />
+          <form id="formRestore" class="stack">
+            <label>
+              <span data-i18n="backupFile">Sicherungsdatei (.json)</span>
+              <input type="file" id="backupFile" accept=".json,application/json" required />
+            </label>
+            <button class="btn btn-primary" type="submit" data-i18n="backupRestore">Sicherung einspielen</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- HTTPS Certificate -->
+      <section class="card" id="certCard" hidden>
+        <h2 data-i18n="certTitle">HTTPS-Zertifikat</h2>
+        <form id="formCert" class="stack">
+          <div class="muted" id="certStatusText"></div>
+          <label>
+            <span data-i18n="certFile">Zertifikat (cert.pem)</span>
+            <input type="file" id="certFile" accept=".pem,.crt" required />
+          </label>
+          <label>
+            <span data-i18n="keyFile">Privater Schlüssel (key.pem)</span>
+            <input type="file" id="keyFile" accept=".pem,.key" required />
+          </label>
+          <div class="ota-actions">
+            <button class="btn btn-primary" type="submit" data-i18n="certUpload">Zertifikat hochladen</button>
+            <button class="btn btn-danger-outline" id="certResetBtn" type="button" data-i18n="certReset" hidden>Standard wiederherstellen</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- OTA Firmware Update -->
+      <section class="card card-wide">
+        <h2 data-i18n="otaTitle">Firmware-Update (OTA)</h2>
+        <form id="formOta" class="stack">
+          <label>
+            <span data-i18n="otaFile">Firmware-Datei (.bin)</span>
+            <input type="file" id="otaFile" accept=".bin" required />
+          </label>
+          <div class="progress-wrap" id="otaProgressWrap" hidden>
+            <div class="progress-bar" id="otaProgressBar"></div>
+          </div>
+          <button class="btn btn-primary" id="otaBtn" type="submit" data-i18n="otaUpload">Firmware hochladen</button>
+          <div class="muted" id="otaStatus"></div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

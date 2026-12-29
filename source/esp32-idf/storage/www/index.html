@@ -16,6 +16,7 @@
       </div>
       <div class="topbar-actions">
         <span class="pill" id="httpsBadge" hidden>HTTPS</span>
+        <a class="btn-ghost" href="/system.html" data-i18n="navSystem">System</a>
         <button class="btn-ghost" id="langBtn" type="button">DE</button>
         <button class="btn-ghost" id="themeBtn" type="button" aria-label="Theme">◐</button>
       </div>
@@ -184,30 +185,6 @@
             <input type="text" id="manualTime" class="time-24h" inputmode="numeric" maxlength="8" pattern="([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?" placeholder="12:00:00" title="24h: HH:MM:SS" value="12:00:00" required />
           </label>
           <button class="btn btn-secondary" type="submit" data-i18n="setTime">Zeit setzen</button>
-        </form>
-      </section>
-
-      <!-- OTA Firmware Update -->
-      <section class="card card-wide">
-        <h2 data-i18n="otaTitle">Firmware-Update (OTA)</h2>
-        <form id="formOta" class="stack">
-          <div class="field-row">
-            <label>
-              <span data-i18n="otaFile">Firmware-Datei (.bin)</span>
-              <input type="file" id="otaFile" accept=".bin" required />
-            </label>
-            <label>
-              <span data-i18n="otaPass">OTA-Passwort</span>
-              <input type="password" id="otaPass" autocomplete="current-password" required />
-            </label>
-          </div>
-          <div class="progress-wrap" id="otaProgressWrap" hidden>
-            <div class="progress-bar" id="otaProgressBar"></div>
-          </div>
-          <div class="ota-actions">
-            <button class="btn btn-primary" id="otaBtn" type="submit" data-i18n="otaUpload">Firmware hochladen</button>
-            <span class="muted" id="otaStatus"></span>
-          </div>
         </form>
       </section>
     </main>

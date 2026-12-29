@@ -21,14 +21,23 @@ struct Color {
         b = (sb > 255) ? 255 : static_cast<uint8_t>(sb);
     }
 
-    Color scaled(float factor) const {
+    Color scaled(float factor, bool keep_visible = false) const {
         if (factor < 0.0f) factor = 0.0f;
         if (factor > 1.0f) factor = 1.0f;
-        return Color{
+        Color out{
             static_cast<uint8_t>(std::lround(r * factor)),
             static_cast<uint8_t>(std::lround(g * factor)),
             static_cast<uint8_t>(std::lround(b * factor)),
         };
+        if (keep_visible && factor > 0.0f && !is_black() && out.is_black()) {
+            uint8_t m = r;
+            if (g > m) m = g;
+            if (b > m) m = b;
+            if (r == m) out.r = 1;
+            if (g == m) out.g = 1;
+            if (b == m) out.b = 1;
+        }
+        return out;
     }
 
     std::string to_hex() const {

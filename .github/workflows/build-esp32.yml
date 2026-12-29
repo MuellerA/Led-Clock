@@ -1,0 +1,49 @@
+name: Build ESP32 Firmware
+
+on:
+  push:
+    branches:
+      - master
+    tags:
+      - "*"
+  pull_request:
+    branches:
+      - master
+    paths:
+      - "source/esp32-idf/**"
+      - ".github/workflows/build-esp32.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - esp32c5
+          - esp32s3
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build ESP-IDF v6.1 firmware
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v6.1
+          target: ${{ matrix.target }}
+          path: source/esp32-idf
+
+      - name: Upload firmware artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: led-clock-${{ matrix.target }}
+          retention-days: 14
+          path: |
+            source/esp32-idf/build/led_clock.bin
+            source/esp32-idf/build/storage.bin
+            source/esp32-idf/build/bootloader/bootloader.bin
+            source/esp32-idf/build/partition_table/partition-table.bin
+            source/esp32-idf/build/ota_data_initial.bin

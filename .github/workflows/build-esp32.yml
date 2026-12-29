@@ -27,7 +27,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Build ESP-IDF v6.1 firmware
         uses: espressif/esp-idf-ci-action@v1
@@ -37,7 +37,7 @@ jobs:
           path: source/esp32-idf
 
       - name: Upload firmware artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: led-clock-${{ matrix.target }}
           retention-days: 14

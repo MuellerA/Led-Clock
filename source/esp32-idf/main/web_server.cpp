@@ -13,6 +13,8 @@
 #include "esp_idf_version.h"
 #include "esp_log.h"
 #include "esp_ota_ops.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "mbedtls/base64.h"
 #include "sdkconfig.h"
 #include "settings.hpp"
@@ -26,6 +28,7 @@
 static const char *TAG = "web_server";
 
 std::atomic<bool> g_reboot_requested{false};
+std::atomic<bool> g_ota_in_progress{false};
 
 #if CONFIG_CLOCK_USE_HTTPS
 extern const uint8_t default_cert_pem_start[] asm("_binary_default_cert_pem_start");
@@ -428,6 +431,18 @@ static esp_err_t api_post_ota(httpd_req_t *req) {
 
     ESP_LOGI(TAG, "Starting OTA update to partition '%s' (%d bytes)", update_part->label, req->content_len);
 
+    // Pause normal LED updates during flash writes to avoid WS2812 RMT timing glitches
+    struct OtaGuard {
+        bool keep_active = false;
+        OtaGuard() { g_ota_in_progress.store(true); }
+        ~OtaGuard() {
+            if (!keep_active) {
+                g_ota_in_progress.store(false);
+            }
+        }
+    } ota_guard;
+    vTaskDelay(pdMS_TO_TICKS(100));
+
     esp_ota_handle_t ota_handle = 0;
     esp_err_t err = esp_ota_begin(update_part, OTA_WITH_SEQUENTIAL_WRITES, &ota_handle);
     if (err != ESP_OK) {
@@ -473,6 +488,7 @@ static esp_err_t api_post_ota(httpd_req_t *req) {
     }
 
     ESP_LOGI(TAG, "OTA update complete, scheduling reboot");
+    ota_guard.keep_active = true;
     cJSON *resp = cJSON_CreateObject();
     cJSON_AddBoolToObject(resp, "ok", true);
     esp_err_t send_err = send_json(req, resp);

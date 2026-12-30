@@ -153,16 +153,15 @@ int clock_display_get_ldr_raw() {
 #endif
 }
 
-static float effective_brightness(const ClockSettings &cfg) {
+static float effective_brightness(const ClockSettings &cfg, float gamma = 2.2f) {
 #if CONFIG_CLOCK_LDR_ENABLE
     float b = s_ldr_ready ? s_brightness : cfg.max_brightness;
 #else
     float b = cfg.max_brightness;
 #endif
     b = std::clamp(b, cfg.min_brightness, cfg.max_brightness);
-    // Perceptual gamma correction (~2.2) so dimming feels linear to the human eye
-    static constexpr float LED_GAMMA = 2.2f;
-    return std::pow(b, LED_GAMMA);
+    // Perceptual gamma correction so dimming feels linear to the human eye
+    return std::pow(b, gamma);
 }
 
 void clock_display_clear() {
@@ -179,14 +178,16 @@ void clock_display_render_time(const struct tm &local_tm, bool sync_ok, const Cl
         return;
     }
 
-    static constexpr Color C15{0x18, 0x18, 0x18};
-    static constexpr Color C05{0x08, 0x08, 0x08};
-    static constexpr Color C15_WARN{0x20, 0x00, 0x00};
-    static constexpr Color C05_WARN{0x0b, 0x00, 0x00};
+    static constexpr Color C15{0x1e, 0x1e, 0x1e};
+    static constexpr Color C05{0x0a, 0x0a, 0x0a};
+    static constexpr Color C15_WARN{0x24, 0x00, 0x00};
+    static constexpr Color C05_WARN{0x0c, 0x00, 0x00};
 
-    const float b = effective_brightness(cfg);
-    const Color c15 = (sync_ok ? C15 : C15_WARN).scaled(b, true);
-    const Color c05 = (sync_ok ? C05 : C05_WARN).scaled(b);
+    const float b = effective_brightness(cfg, 2.2f);
+    // Flatter gamma for dial marks so 5-min marks stay visible down to ~14% brightness
+    const float b_mark = effective_brightness(cfg, 1.5f);
+    const Color c15 = (sync_ok ? C15 : C15_WARN).scaled(b_mark, true);
+    const Color c05 = (sync_ok ? C05 : C05_WARN).scaled(b_mark);
     const Color hb = cfg.col_hour.scaled(b, true);
     const Color mb = cfg.col_minute.scaled(b, true);
     const Color sb = cfg.col_second.scaled(b, true);
@@ -240,6 +241,22 @@ void clock_display_render_waiting(const ClockSettings &cfg) {
 
     color_idx = (color_idx + 1) % 3;
     phase = (phase + 1) % 5;
+}
+
+void clock_display_render_ota(const ClockSettings &cfg) {
+    if (!s_strip) return;
+
+    const float b_mark = effective_brightness(cfg, 1.5f);
+    const Color c = Color{0x40, 0x00, 0x00}.scaled(b_mark, true);
+
+    for (int i = 0; i < LED_COUNT; ++i) {
+        if (LED_COUNT == 60 && (i % 15) == 0) {
+            led_strip_set_pixel(s_strip, i, c.r, c.g, c.b);
+        } else {
+            led_strip_set_pixel(s_strip, i, 0, 0, 0);
+        }
+    }
+    led_strip_refresh(s_strip);
 }
 
 void clock_display_render_shutdown(uint8_t step) {

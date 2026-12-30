@@ -64,6 +64,7 @@ extern "C" void app_main(void) {
     int64_t last_wait_anim_us = 0;
     int last_rendered_sec = -1;
     int32_t prev_sec_of_day = -1;
+    bool ota_rendered = false;
 
     while (true) {
         int64_t now_us = esp_timer_get_time();
@@ -77,6 +78,19 @@ extern "C" void app_main(void) {
             clock_display_clear();
             vTaskDelay(pdMS_TO_TICKS(100));
             esp_restart();
+        }
+
+        if (g_ota_in_progress.load()) {
+            if (!ota_rendered) {
+                clock_display_render_ota(settings_copy());
+                ota_rendered = true;
+            }
+            vTaskDelay(pdMS_TO_TICKS(50));
+            continue;
+        }
+        if (ota_rendered) {
+            ota_rendered = false;
+            last_rendered_sec = -1;
         }
 
         wifi_mgr_poll();

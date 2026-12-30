@@ -441,6 +441,15 @@ input[type="range"] {
   font-size: 0.84rem;
 }
 
+.link {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
 .warn-box {
   font-size: 0.82rem;
   color: var(--warn);
